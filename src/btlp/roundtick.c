@@ -19,7 +19,6 @@
  * counted down as well.
  */
 #include <decomp/types.h>
-#include <decomp/include_asm.h>
 #include <persona/btlp/actor.h>
 #include <persona/btlp/round.h>
 
@@ -31,73 +30,85 @@
 
 extern BtlActor g_btl_enemies[];
 
-/* 96.32%: the image keeps the table's address in a register of its own and
-   builds the second and third counters' stores from it and the slot's
-   offset, where gcc here reaches all three through the walked pointer. Every
-   field through the global table, every field through the pointer, and a
-   local copy of the table's address all land further away.
-   2026-10-01 (loop dump): the three counter stores' base,
-   &g_btl_actors[i], is one giv per block (mult 236, add the hoisted table
-   address). combine_movables gives all three the same add register, so
-   combine_givs merges them into one reduced pointer. In the image only
-   TIMED_A's is reduced (a3); TIMED_B's and the ward's stay a1 + t0, so their
-   givs were never merged with it. Separately, the image bases the post-ward
-   fields on a +0xD3 giv (a0) and the top flags on +0x64 (a2), where here
-   the +0x64 loop-test giv absorbs every field. Storing TIMED_A through `a`
-   puts it on that giv instead of a separate register. */
-#ifdef NON_MATCHING
+/* The countdown walks the flags, first timer and final per-round byte
+   separately. The other timers use a byte offset into the same table. */
+#define SLOT_AT(table, offset) ((BtlActor *)((offset) + (u_long)(table)))
+#define ROUND_ACTOR(mark) ((BtlActor *)((mark) - (u_long)&((BtlActor *)0)->unkD3))
+
 void BtlCountDownRound(void)
 {
-    BtlActor *a;
+    long      next = (long)g_btl_actors;
     int       status;
-    int       i;
+    BtlActor *base;
+    u_long    offset;
+    u_char   *mark;
+    u_long   *flags;
+    BtlActor *cur;
 
-    a = g_btl_actors;
-    i = 0;
-    do {
-        a->flags &= ~ROUND_FLAGS;
-        if (a->flags & BTL_ACTOR_TIMED_A) {
-            if ((signed char)--g_btl_actors[i].timed_a <= 0) {
-                a->flags &= ~BTL_ACTOR_TIMED_A;
-            }
-        }
-        if (a->flags & BTL_ACTOR_TIMED_B) {
-            if ((signed char)--g_btl_actors[i].timed_b <= 0) {
-                g_btl_actors[i].flags &= ~BTL_ACTOR_TIMED_B;
-            }
-        }
-        if (a->flags & BTL_ACTOR_WARDS) {
-            if ((signed char)--g_btl_actors[i].ward_turns <= 0) {
-                g_btl_actors[i].flags &= ~BTL_ACTOR_WARDS;
-            }
-        }
-        if (a->unkDE != 0) {
-            a->unkDE = 0;
-            a->flags &= ~BTL_ACTOR_5C;
-        }
+    /* The table address and the decremented timers share one temporary. */
+    base = (BtlActor *)next;
+    mark = &base->unkD3;
+    flags = &base->flags;
+    offset = 0;
+    cur = base;
 
-        status = a->c.status;
-        if ((status >= 1 && status <= 12) || status == 0x15 || status == 0x16
-            || status == 0xE || status == 0xF) {
-            if ((signed char)--a->ail_turns <= 0) {
-                if ((signed char)--a->c.ail_level < 0) {
-                    a->c.status = 0;
-                    a->c.ail_level = 0;
-                } else {
-                    a->ail_turns = ROUND_AIL_TURNS;
-                }
+again:
+    *flags &= ~ROUND_FLAGS;
+    if (*flags & BTL_ACTOR_TIMED_A) {
+        cur->timed_a = SLOT_AT(g_btl_actors, offset)->timed_a - 1;
+        if (cur->timed_a <= 0) {
+            *flags &= ~BTL_ACTOR_TIMED_A;
+        }
+    }
+    if (*flags & BTL_ACTOR_TIMED_B) {
+        SLOT_AT(base, offset)->timed_b = SLOT_AT(g_btl_actors, offset)->timed_b - 1;
+        if (SLOT_AT(base, offset)->timed_b <= 0) {
+            SLOT_AT(g_btl_actors, offset)->flags &= ~BTL_ACTOR_TIMED_B;
+        }
+    }
+    if (*flags & BTL_ACTOR_WARDS) {
+        SLOT_AT(base, offset)->ward_turns = SLOT_AT(g_btl_actors, offset)->ward_turns - 1;
+        if (SLOT_AT(base, offset)->ward_turns <= 0) {
+            SLOT_AT(g_btl_actors, offset)->flags &= ~BTL_ACTOR_WARDS;
+        }
+    }
+    if (ROUND_ACTOR(mark)->unkDE != 0) {
+        ROUND_ACTOR(mark)->unkDE = 0;
+        ROUND_ACTOR(mark)->flags &= ~BTL_ACTOR_5C;
+    }
+
+    status = ROUND_ACTOR(mark)->c.status;
+    if ((status >= 1 && status <= 12) || status == 0x15 || status == 0x16
+        || status == 0xE || status == 0xF) {
+        next = ROUND_ACTOR(mark)->ail_turns - 1;
+        ROUND_ACTOR(mark)->ail_turns = next;
+        if ((signed char)next <= 0) {
+            next = ROUND_ACTOR(mark)->c.ail_level - 1;
+            ROUND_ACTOR(mark)->c.ail_level = next;
+            if ((signed char)next < 0) {
+                ROUND_ACTOR(mark)->c.status = 0;
+                ROUND_ACTOR(mark)->c.ail_level = 0;
+            } else {
+                ROUND_ACTOR(mark)->ail_turns = ROUND_AIL_TURNS;
             }
         }
-        if ((signed char)a->c.status == BTL_STATUS_LIFTED) {
-            if ((signed char)--a->ail_turns <= 0) {
-                a->c.status = 0;
-                a->c.ail_level = 0;
-            }
+    }
+    if ((signed char)ROUND_ACTOR(mark)->c.status == BTL_STATUS_LIFTED) {
+        next = ROUND_ACTOR(mark)->ail_turns - 1;
+        ROUND_ACTOR(mark)->ail_turns = next;
+        if ((signed char)next <= 0) {
+            ROUND_ACTOR(mark)->c.status = 0;
+            ROUND_ACTOR(mark)->c.ail_level = 0;
         }
-        a->unkD3 = 0;
-        i++;
-        a++;
-    } while ((int)&a->flags < (int)&g_btl_enemies[BTL_ENEMIES].flags);
+    }
+    *mark = 0;
+    flags = (u_long *)((u_char *)flags + sizeof(BtlActor));
+    offset += sizeof(BtlActor);
+    cur++;
+    mark += sizeof(BtlActor);
+    if ((long)flags < (long)&g_btl_enemies[BTL_ENEMIES].flags) {
+        goto again;
+    }
 
     if (g_btl_party_no_flee != 0) {
         g_btl_party_no_flee--;
@@ -106,6 +117,3 @@ void BtlCountDownRound(void)
         g_btl_no_flee--;
     }
 }
-#else
-INCLUDE_ASM("btlp/nonmatchings/roundtick", BtlCountDownRound);
-#endif

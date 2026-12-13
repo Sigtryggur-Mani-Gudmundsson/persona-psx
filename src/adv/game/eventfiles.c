@@ -76,9 +76,6 @@ void AdvLoadImageFile(const char *name, u_long *buf, short x, short y,
     DrawSync(0);
 }
 
-/* 98.89%: the second test against 0xFFFF loads the constant afresh in the
-   original, where gcc here keeps it in a register from the first. */
-#ifdef NON_MATCHING
 void AdvPickSceneByFlags(void)
 {
     u_short id;
@@ -86,8 +83,10 @@ void AdvPickSceneByFlags(void)
 
     id = g_adv_pack->mes_flag[0];
     second = g_adv_pack->mes_flag[1];
+    /* Form the all-ones halfword here so GCC reloads NONE after the
+       flag reads instead of keeping the first comparison's constant. */
     if ((id == NONE && second == NONE) ||
-        (!FlagSet(id) && (!FlagSet(second) || second == NONE))) {
+        (!FlagSet(id) && (!FlagSet(second) || second == (u_short)(second | ~second)))) {
         id = g_adv_pack->mes[0];
     } else if (FlagSet(id) && (!FlagSet(second) || second == NONE)) {
         id = g_adv_pack->mes[1];
@@ -106,9 +105,6 @@ void AdvPickSceneByFlags(void)
                    id + MES_CLUT_Y0);
     }
 }
-#else
-INCLUDE_ASM("adv/nonmatchings/game/eventfiles", AdvPickSceneByFlags);
-#endif
 
 /* Return the selected id after reading it. Keeping this short-valued inline
    boundary preserves the original check after the read as well as the

@@ -64,28 +64,19 @@ void AdvBoxFadeDown(short step, short from, short to, short x, u_short y,
     }
 }
 
-/* The same upwards. Still nonmatching: parameter narrowing and register
-   allocation differ in the C draft. */
-#ifdef NON_MATCHING
-void AdvBoxFadeUp(short step, short from, short to, short x, u_short y,
+/* Brightens from `from` up past `to`. */
+void AdvBoxFadeUp(short step, short from, short to, short x, short y,
                   short char_frame)
 {
-    GsBOXF  box;
+    int level = from;
+    GsBOXF box = { BOX_ATTR, x, y, BOX_W, BOX_H, 0, 0, 0 };
+    int end;
     GsBOXF *b;
-    int     end;
-    int     level;
+    int delta;
 
-    box.attribute = BOX_ATTR;
-    box.x = x;
-    box.y = y;
-    box.w = BOX_W;
-    box.h = BOX_H;
-    box.r = 0;
-    box.g = 0;
-    box.b = 0;
-    level = from;
-    end   = to;
     do {
+        delta = step;
+        end = to;
         box.r = box.g = box.b = level;
         b = &box;
         GsSortBoxFill(b, &g_ot[g_ot_index], BOX_PRI);
@@ -94,7 +85,7 @@ void AdvBoxFadeUp(short step, short from, short to, short x, u_short y,
         } else {
             AdvRenderCharFrame(0);
         }
-        level += step;
+        level += delta;
     } while (level < end);
 
     box.r = box.g = box.b = end;
@@ -105,6 +96,3 @@ void AdvBoxFadeUp(short step, short from, short to, short x, u_short y,
         AdvRenderCharFrame(0);
     }
 }
-#else
-INCLUDE_ASM("adv/nonmatchings/gfx/boxfade", AdvBoxFadeUp);
-#endif

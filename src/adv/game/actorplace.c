@@ -39,7 +39,7 @@ extern void ActorSetShadowSprite(u_char a);
 extern void SlotSetBrightness(u_char slot, u_char level);
 extern void AdvFadeUpBlocking(short step, short limit);
 extern void AdvFadeDownBlocking(short step, short floor);
-extern void AdvBoxFadeUp(short step, short from, short to, short x, u_short y,
+extern void AdvBoxFadeUp(short step, short from, short to, short x, short y,
                          short char_frame);
 extern void AdvBoxFadeDown(short step, short from, short to, short x,
                            u_short y, short char_frame);
