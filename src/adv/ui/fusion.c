@@ -11,7 +11,6 @@
  * than ten levels above the hero, or one already owned, is refused.
  */
 #include <decomp/types.h>
-#include <decomp/include_asm.h>
 #include <libgte.h>
 #include <libgpu.h>
 #include <libgs.h>
@@ -583,10 +582,6 @@ void FusePersonaDraw(short id, short unused, short built)
     }
 }
 
-/* 97.7%: allocation and scheduling differ in the accident case that picks
-   an affinity (the image keeps the result pointer in s0 and stores the new
-   slot after loading both sources) and in the bonus block. */
-#ifdef NON_MATCHING
 /* The fusion itself. An accident can strike, more readily for some results
    than others: the result comes out with a new affinity, two points better
    or five points worse in every stat, or as a different Persona altogether.
@@ -599,6 +594,7 @@ void FuseExecute(void)
     int      m;
     int      p;
     int      q;
+    int      slot;
     u_short *res;
     short    spell_a;
     short    rank_a;
@@ -635,15 +631,18 @@ void FuseExecute(void)
         }
         switch (n = FuseRollAccident(g_fuse.unk2)) {
         case 0: {
-            u_short *r = &g_fuse.persona;
+            int      src;
+            u_short *r;
 
             p = PersonaFindFree();
+            r = &g_fuse.persona;
             PersonaFill(p, *r);
             q = p;
-            g_persona_slots[PersonaSlotsFree()] = p;
+            slot = PersonaSlotsFree();
+            src = g_persona_stock[g_menu->status_page.cur];
             m = g_persona_stock[g_menu->top.cur];
-            FuseInheritSpell(*r, g_persona_stock[g_menu->status_page.cur],
-                          &spell_a, &rank_a);
+            g_persona_slots[slot] = p;
+            FuseInheritSpell(*r, src, &spell_a, &rank_a);
             FuseInheritSpell(*r, m, &spell_b, &rank_b);
             if (spell_a == 0xFF) {
                 if (spell_b == spell_a) {
@@ -668,7 +667,8 @@ void FuseExecute(void)
             p = PersonaFindFree();
             PersonaFill(p, g_fuse.persona);
             q = p;
-            g_persona_slots[PersonaSlotsFree()] = p;
+            slot = PersonaSlotsFree();
+            g_persona_slots[slot] = p;
             personas[p].stat[0] += 2;
             personas[p].stat[1] += 2;
             personas[p].stat[2] += 2;
@@ -680,7 +680,8 @@ void FuseExecute(void)
             p = PersonaFindFree();
             PersonaFill(p, g_fuse.persona);
             q = p;
-            g_persona_slots[PersonaSlotsFree()] = p;
+            slot = PersonaSlotsFree();
+            g_persona_slots[slot] = p;
             personas[p].stat[0] -= 5;
             personas[p].stat[1] -= 5;
             personas[p].stat[2] -= 5;
@@ -739,13 +740,14 @@ void FuseExecute(void)
     done:
         FuseApplyBonus(p, g_fuse.unk2, g_fuse.unk4);
         if (g_fuse.flag) {
-            n = *(u_short *)0x801F1BAC;
+            int bonus = *(u_short *)0x801F1BAC;
+
             personas[p].stat[0] += *(u_char *)0x801F1BAE;
             personas[p].stat[1] += *(u_char *)0x801F1BB0;
             personas[p].stat[2] += *(u_char *)0x801F1BB2;
-            personas[p].mag_atk += n;
+            personas[p].mag_atk += bonus;
             personas[p].stat[3] += *(u_char *)0x801F1BB4;
-            personas[p].mag_def += n;
+            personas[p].mag_def += bonus;
             personas[p].stat[4] += *(u_char *)0x801F1BB6;
             if (*(u_short *)0x801F1BBC) {
                 personas[p].raw[6] = *(u_char *)0x801F1BBC;
@@ -825,9 +827,6 @@ void FuseExecute(void)
         g_persona_data_step -= 1;
     }
 }
-#else
-INCLUDE_ASM("adv/nonmatchings/ui/fusion", FuseExecute);
-#endif
 
 /* The first free slot of the sixteen, or -1. */
 short PersonaSlotsFree(void)

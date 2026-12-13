@@ -8,7 +8,6 @@
  * Any hit plays the floor's sound and flashes the field twice, with a shake.
  */
 #include <decomp/types.h>
-#include <decomp/include_asm.h>
 #include <libgte.h>
 #include <libgpu.h>
 #include <libgs.h>
@@ -20,9 +19,33 @@
 #define PARTY_SLOTS 5
 #define NO_MEMBER   0xFF
 
-/* A member is hit when this is true. The luck converts as an unsigned char,
-   which gcc 2.6 does by converting it signed and adding 256 if negative. */
-#define LUCK_ROLL_FAILS(luck) ((double)(rand() % 256) > (luck) * 2.5)
+/* JP1 passes a soft-float double in two little-endian words. Keep the
+   low word live across the sign test when widening the luck byte. */
+typedef union {
+    double             value;
+    unsigned long long bits;
+    struct {
+        u_int lo;
+        u_int hi;
+    } word;
+} FloorLuckValue;
+
+extern double __adddf3(u_int lo, u_int hi, double correction);
+extern double __muldf3(unsigned long long bits, double factor);
+
+static inline double FloorLuckLimit(u_char luck)
+{
+    FloorLuckValue converted;
+    signed char    s = (signed char)luck;
+    u_int          low;
+
+    converted.value = (double)s;
+    low = converted.word.lo;
+    if (s < 0) {
+        converted.value = __adddf3(low, converted.word.hi, 256.0);
+    }
+    return __muldf3(converted.bits, 2.5);
+}
 
 /* Flashes the ambient light to (r, g, b) and back twice, shaking the view
    20, -40, 40, -20. */
@@ -40,11 +63,6 @@
 
 /* Takes hp / `div` from each member who fails the roll - never below 1, and
    with `div` 1, one hp from anyone above 1. */
-/* 98.8%: the luck's conversion to double moves its value into a0 after the
-   constant for the unsigned fix-up, so reorg cannot put it in the delay
-   slot of the sign test as the image does. Every spelling of the roll gives
-   the same order; FieldPoisonFloor shares the row. */
-#ifdef NON_MATCHING
 void FieldDamageFloor(int div)
 {
     int   i;
@@ -60,7 +78,7 @@ void FieldDamageFloor(int div)
         m = g_party[i];
         if (m != NO_MEMBER) {
             c = &g_chars[m];
-            if (LUCK_ROLL_FAILS(g_chars[m].stat[STAT_LUCK])) {
+            if ((double)(rand() % 256) > FloorLuckLimit(c->stat[STAT_LUCK])) {
                 hit = 1;
                 if (div == 1 && c->hp != 1) {
                     c->hp--;
@@ -78,14 +96,8 @@ void FieldDamageFloor(int div)
         FLASH(0x1000, 0, 0);
     }
 }
-#else
-INCLUDE_ASM("dng/nonmatchings/field/fieldhazard", FieldDamageFloor);
-#endif
 
 /* Poisons each member who fails the roll. */
-/* 96.6%: the conversion row above, the record's address summed base first,
-   and the sound's first argument loaded after the flag's value. */
-#ifdef NON_MATCHING
 void FieldPoisonFloor(void)
 {
     int   i;
@@ -102,18 +114,27 @@ void FieldPoisonFloor(void)
     for (i = 0; i < PARTY_SLOTS; i++) {
         m = g_party[i];
         if (m != NO_MEMBER) {
-            if (LUCK_ROLL_FAILS((c = &base[m])->stat[STAT_LUCK])) {
+            double roll = (double)(rand() % 256);
+
+            c = (Char *)(m * sizeof(Char) + (u_int)base);
+            if (roll > FloorLuckLimit(c->stat[STAT_LUCK])) {
                 hit = 1;
                 c->status = STATUS_POISON;
             }
         }
     }
     if (hit) {
-        g_hurt_flash = 0x80;
-        FieldPlayJingle(0x1C, 1);
+        int cue = 0x1C;
+
+        /* Keep the cue live across the flash store. The single-pass block
+           and repeated assignment put its load in the hit test's delay slot. */
+        do {
+            g_hurt_flash = 0x80;
+        } while (0);
+        if (hit == 1) {
+            cue = 0x1C;
+        }
+        FieldPlayJingle(cue, 1);
         FLASH(0, 0x1000, 0);
     }
 }
-#else
-INCLUDE_ASM("dng/nonmatchings/field/fieldhazard", FieldPoisonFloor);
-#endif

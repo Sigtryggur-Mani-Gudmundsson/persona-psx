@@ -118,7 +118,7 @@ segments:
       - [0xDBC, pad, adv_pad_dbc]
       - [0xDC0, .rodata, ui/fusesearch]
       - [0xDD8, .rodata, ui/fusion]
-      - [0xDEC, rodata, adv_rodata7c]
+      - [0xE14, pad, adv_pad_e14]
       # The fusion rules emit their three switch tables and padding.
       - [0xE18, .rodata, ui/fuserules]
       # FuseArcanaStep, FuseSpecialMatch and the following step tables.
