@@ -57,28 +57,6 @@ extern u_char   g_btl_test_party;
 
 extern void PersonaCreate(Char *c, int persona);
 
-/* 96.08%. The party is walked as party[i] against &g_btl_actors[i], the
-   quarter is a plain / 4, and g_chars/g_party are ignore:True so splat prints
-   the literals the source uses. g_btl_confirm is stored through its address
-   as a number: sched.c's memrefs_conflict_p calls a symbol and a literal (or
-   two symbols) disjoint, but a literal against the live row's copy (a block
-   move from a literal, size 0) always conflicts, and that dependence is what
-   keeps the copy behind the confirm store as in the image. When this
-   matches, reloc.btlp.txt needs MIPS_NONE on that lui/sb.
-   Left, all sched1 order: the image loads the three save bytes first, reads
-   g_btl_encounter before the copy, and stores fast_anim then msg_speed after
-   it. Here msg_speed's store floats above the copy (a symbol, so free);
-   writing it or fast_anim as a literal too pins it but swaps the pair
-   (95.19%). In the test block the image sets PersonaCreate's first argument
-   before the table pick and steps the Char walker in the call's delay slot.
-   2026-10-01 (sched1 dump): after sched1 our order already has both stores
-   after the copy. sched2 lifts msg_speed's store because local-alloc put
-   its value in v1, the register lh g_btl_encounter rewrites, and that
-   anti-dependence drags it up. The image's value sits in a0 (confirm v1,
-   fast v0, copy temps a1/a2/a3/t0) so nothing pins it. The copy's la pairs
-   are output_block_move's own scratches in both. Statement order and
-   hoisting the three loads into locals leave the schedule unchanged. */
-#ifdef NON_MATCHING
 void BtlTakeParty(void)
 {
     BtlActor *a;
@@ -116,22 +94,19 @@ void BtlTakeParty(void)
             if (key == 2) {
                 c->equip[0] = BTL_TEST_WEAPON;
             }
-            if (g_btl_encounter < BTL_TEST_HIGH) {
-                PersonaCreate(c,
-                    g_btl_test_party_personas[g_btl_encounter][i]);
-            } else {
-                PersonaCreate(c,
-                    g_btl_test_party_personas2[g_btl_encounter
-                                               - BTL_TEST_HIGH][i]);
-            }
+            PersonaCreate(&g_chars[i],
+                          g_btl_encounter < BTL_TEST_HIGH
+                              ? g_btl_test_party_personas[g_btl_encounter][i]
+                              : g_btl_test_party_personas2[g_btl_encounter
+                                                           - BTL_TEST_HIGH][i]);
             i++;
         } while (i < BTL_PARTY);
     }
 
     i = 0;
     do {
-        a = &g_btl_actors[i];
         n = party[i];
+        a = &g_btl_actors[i];
         if (g_chars[n].key == a->c.key) {
             memcpy(a, &g_chars[n], sizeof(Char));
         } else {
@@ -145,27 +120,34 @@ void BtlTakeParty(void)
 
     memcpy(g_btl_formation_preset, g_formation_preset,
            GRID_CELLS * FORM_PRESETS);
-    *(u_char *)0x800CCA21 = g_save_confirm;
-    memcpy(g_btl_formation, &g_formation_preset[GRID_CELLS * FORM_LIVE],
-           GRID_CELLS);
-    g_btl_fast_anim = g_save_fast_anim;
-    g_btl_msg_speed = g_save_msg_speed;
+    {
+        int fast = g_save_fast_anim;
+        int setting = g_save_confirm;
+        int speed = g_save_msg_speed;
+        int encounter;
 
-    i = 0;
-    if (g_btl_encounter == BTL_WEAK_ENCOUNTER) {
-        do {
-            n = g_btl_actors[i].c.key;
-            if (n > BTL_WEAK_KEY0 - 1
-                && (n < BTL_WEAK_KEY1 || n == BTL_WEAK_KEY2)) {
-                if (g_btl_actors[i].c.hp_max / 4 < g_btl_actors[i].c.hp) {
-                    g_btl_actors[i].c.hp = g_btl_actors[i].c.hp_max / 4;
+        /* Keep the save options separate from the encounter snapshot.
+           The pinned compiler schedules the live formation copy between
+           the confirmation and animation updates. */
+        g_btl_fast_anim = fast;
+        g_btl_confirm = setting;
+        g_btl_msg_speed = speed;
+        memcpy(g_btl_formation, &g_formation_preset[GRID_CELLS * FORM_LIVE],
+               GRID_CELLS);
+        encounter = g_btl_encounter;
+        if (encounter == BTL_WEAK_ENCOUNTER) {
+            i = 0;
+            do {
+                n = g_btl_actors[i].c.key;
+                if (n > BTL_WEAK_KEY0 - 1
+                    && (n < BTL_WEAK_KEY1 || n == BTL_WEAK_KEY2)) {
+                    if (g_btl_actors[i].c.hp_max / 4 < g_btl_actors[i].c.hp) {
+                        g_btl_actors[i].c.hp = g_btl_actors[i].c.hp_max / 4;
+                    }
                 }
-            }
-            i++;
-        } while (i < BTL_PARTY);
+                i++;
+            } while (i < BTL_PARTY);
+        }
     }
 }
-#else
-INCLUDE_ASM("btlp/nonmatchings/takeparty", BtlTakeParty);
-#endif
 
