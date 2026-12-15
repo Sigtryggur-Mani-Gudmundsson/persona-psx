@@ -15,7 +15,6 @@
 #include <libgs.h>
 #include <persona/s2d/s2d.h>
 #include <persona/s2d/model.h>
-#include <decomp/include_asm.h>
 
 #define MAP_OBJS 160
 
@@ -26,13 +25,11 @@ extern short g_compass_y;
 extern void  S2dCompassMoveTo(int x, int y, int step);
 extern void  func_8009994C(int x, int y, int w, int h, int a, int b, int c);
 
-#ifdef NON_MATCHING
 void S2dInitCoords(void)
 {
-    S2dMapObj     *m;
-    S2dMapObj     *o;
-    GsCOORDINATE2 *c;
-    int        i;
+    S2dMapObj *m;
+    u_char *coord, *scales, *rotations, *positions;
+    int i, child;
 
     m = g_map_objs;
     GsInitCoordinate2(NULL, &g_root_coord);
@@ -59,7 +56,7 @@ void S2dInitCoords(void)
     g_map_xform.scale.vz = ONE;
     GsInitCoordinate2(&g_root_coord, &g_party_obj.coord);
 
-    c = &g_party_mark.coord;
+    coord = (u_char *)&g_party_mark.coord;
     g_party_obj.trans.vx = 0;
     g_party_obj.trans.vy = 0;
     g_party_obj.trans.vz = 0;
@@ -69,9 +66,8 @@ void S2dInitCoords(void)
     g_party_obj.scale.vx = 0x1800;
     g_party_obj.scale.vy = 0x1800;
     g_party_obj.scale.vz = 0x1800;
-    GsInitCoordinate2(&g_root_coord, c);
+    GsInitCoordinate2(&g_root_coord, (GsCOORDINATE2 *)coord);
 
-    c = &g_compass_objs[0].coord;
     g_party_mark.trans.vx = 0;
     g_party_mark.trans.vy = 0;
     g_party_mark.trans.vz = 0;
@@ -81,27 +77,41 @@ void S2dInitCoords(void)
     g_party_mark.scale.vx = 0x1400;
     g_party_mark.scale.vy = ONE;
     g_party_mark.scale.vz = ONE;
-    GsInitCoordinate2(NULL, c);
-    for (i = 1; i < 5; i++) {
-        GsInitCoordinate2(c, &g_compass_objs[i].coord);
-    }
-    o = &g_compass_objs[0];
-    for (i = 0; i < 5; i++) {
-        o[i].trans = g_compass_pos[i];
-        o[i].rot.vx = 0;
-        o[i].rot.vy = 0;
-        o[i].rot.vz = 0;
-        o[i].scale.vx = ONE;
-        o[i].scale.vy = ONE;
-        o[i].scale.vz = ONE;
+    GsInitCoordinate2(NULL, &g_compass_objs[0].coord);
+
+    /* Keep the three field bases relative to the compass root. Each
+       stream advances one complete map object per compass piece. */
+    coord = (u_char *)&g_compass_objs + 0x14;
+    for (child = 1; child < 5; child++) {
+        GsInitCoordinate2((GsCOORDINATE2 *)coord, &g_compass_objs[child].coord);
     }
 
-    for (i = 0; i < MAP_OBJS; i++, m++) {
+    i = 0;
+    scales = coord + 0x68;
+    rotations = coord + 0x50;
+    positions = coord + 0x58;
+    for (; i < 5; i++) {
+        int step = i * sizeof(S2dMapObj);
+        SVECTOR *rot = (SVECTOR *)(rotations + step);
+        VECTOR *scale = (VECTOR *)(scales + step);
+
+        *(VECTOR *)(positions + step) = g_compass_pos[i];
+        rot->vx = 0;
+        rot->vy = 0;
+        rot->vz = 0;
+        scale->vx = ONE;
+        scale->vy = ONE;
+        scale->vz = ONE;
+    }
+
+    i = 0;
+    do {
         GsInitCoordinate2(&g_s2d_cam_coord, &m->coord);
         m->scale.vx = ONE;
         m->scale.vy = ONE;
         m->scale.vz = ONE;
-    }
+        m++;
+    } while (++i < MAP_OBJS);
 
     GsInitCoordinate2(&g_root_coord, &D_800B0F1C.coord);
     D_800B0F1C.trans.vx = 0;
@@ -115,12 +125,6 @@ void S2dInitCoords(void)
     D_800B0F1C.scale.vz = ONE;
     D_800B0F1C.kind = 0;
 }
-#else
-/* 95%: the image steps the five transforms with three pointers taken off
-   the coord pointer (rot, trans, scale); loop.c here folds them into one
-   pointer and displacements. */
-INCLUDE_ASM("s2d/nonmatchings/game/scenecoords", S2dInitCoords);
-#endif
 
 void S2dInitView(void)
 {
