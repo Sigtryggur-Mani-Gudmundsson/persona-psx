@@ -253,6 +253,7 @@ segments:
       - [0x23478, c, game/reelaccept]
       - [0x235C4, c, game/reelswap]
       - [0x23768, asm, casino_after_reelswap]
+      - [0x238F8, c, game/reeldigits]
       - [0x23BA8, c, game/panelslide]
       - [0x23C8C, c, game/reelstatistics]
       - [0x24224, c, game/reelchoiceexit]
