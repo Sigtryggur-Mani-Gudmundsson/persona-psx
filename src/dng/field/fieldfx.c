@@ -136,42 +136,62 @@ void FieldFxStep(int kind)
 /* Cuts the screen into tiles 32 pixels square (the bottom row 16 high),
    each textured from its own part of the display, and gives each a random
    delay and fall speed. */
-#ifdef NON_MATCHING
 void FieldFxSetup(void)
 {
     POLY_FT4 *tile;
     SVECTOR  *pos;
     SVECTOR  *rot;
-    int      *delay;
-    int      *speed;
-    int       row;
-    int       v;
-    int       y;
-    int       col;
-    int       u;
-    u_char    ub;
-    u_char    vb;
+    int      *delay = g_wave_delay;
+    int      *speed = g_wave_speed;
+    int       row, row_v;
+    /* The row's Y is saved as a word in a doubleword slot. Each tile
+       takes the low halfword from that little-endian snapshot. */
+    union {
+        long long alignment;
+        int       word;
+        u_short   half[4];
+    } row_y;
+    int y, v;
+    int col, u;
+    int right, edge;
+    int ub, vb;
+    int next;
 
-    speed = g_wave_speed;
     tile = g_fx_tiles;
-    delay = g_wave_delay;
     y = -0x68;
     pos = g_fx_pos;
     rot = g_fx_rots;
     v = 0;
-    for (row = 0; row < FX_ROWS; row++, v += 32, y += 32) {
-        if (row == FX_ROWS - 1) {
-            vb = v + 16;
-        } else {
-            vb = v + 32;
-            if (vb == 0) {
-                vb = v + 31;
+    row = 0;
+    do {
+        /* Keep the bottom edge on this texture page when the byte wraps.
+           The last row only covers the remaining 16 scanlines. */
+        do {
+            if (row == FX_ROWS - 1) {
+                next = v + 16;
+            } else {
+                next = (u_char)(v + 32);
+                vb = (u_char)next;
+                if (next) {
+                    break;
+                }
+                next = v + 31;
             }
-        }
-        for (col = 0, u = 0; col < FX_COLS; col++, u += 32) {
+            vb = (u_char)next;
+        } while (0);
+
+        row_v = v;
+        row_y.word = y;
+        for (col = 0, u = 0, edge = 31, right = 32; col < FX_COLS;) {
+            int pageMask = ~0xFF;
+
             SetPolyFT4(tile);
-            tile->tpage = GetTPage(2, 0, u & ~0xFF, v & ~0xFF);
-            ub = (u_char)(u + 32) ? (u_char)(u + 32) : (u_char)(u + 31);
+            tile->tpage = GetTPage(2, 0, u & pageMask, row_v & pageMask);
+            ub = right & 255;
+            right += 32;
+            if (!ub) {
+                ub = edge & 255;
+            }
             tile->u1 = ub;
             tile->u3 = ub;
             tile->u0 = u;
@@ -180,23 +200,29 @@ void FieldFxSetup(void)
             tile->u2 = u;
             tile->v2 = vb;
             tile->v3 = vb;
-            tile->r0 = 0x80;
-            tile->g0 = 0x80;
-            tile->b0 = 0x80;
+            ub = 0x80;
+            tile->r0 = ub;
+            tile->g0 = ub;
+            tile->b0 = ub;
             *delay = rand() & 0x1F;
             pos->vx = u - 0x90;
+            pos->vy = row_y.half[0];
             pos->vz = 0;
-            pos->vy = y;
-            rot->vx = rot->vy = rot->vz = 0;
+            rot->vz = 0;
+            rot->vy = 0;
+            rot->vx = 0;
             *speed = -((rand() % 3 + 2) << 8);
-            tile++;
-            pos++;
-            rot++;
-            delay++;
             speed++;
+            delay++;
+            rot++;
+            pos++;
+            tile++;
+            u += 32;
+            edge += 32;
+            col++;
         }
-    }
+        v += 32;
+        y += 32;
+        row++;
+    } while (row < FX_ROWS);
 }
-#else
-INCLUDE_ASM("dng/nonmatchings/field/fieldfx", FieldFxSetup);
-#endif
