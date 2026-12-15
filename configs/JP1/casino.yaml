@@ -288,7 +288,7 @@ segments:
       - [0x274D0, c, game/cursorgrow]
       - [0x2759C, c, game/cursorshrink]
       - [0x27668, c, game/gridtextureflip]
-      - [0x277E4, asm, casino_after_gridtextureflip]
+      - [0x277E4, c, game/gridcursor]
       - [0x27968, c, game/gridsetup]
       - [0x27C24, c, game/gridreset]
       - [0x27DCC, c, game/gridprompt]
