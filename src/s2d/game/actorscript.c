@@ -24,7 +24,7 @@ extern u8 D_800B1D30[], *D_800A514C[];
 extern s8 D_80064FF0[2][4];
 extern int rand(void), func_80094F9C(u16, u16);
 extern int func_80094AA4(s16, s16);
-extern void func_80094E68(MapActor *, s16, s16 *);
+extern s16 *func_80094E68(void *, s16, s16 *);
 #ifndef PERSONA_TILE_MAP
 #define PERSONA_TILE_MAP ((u8 *)0x80122000)
 #endif

@@ -1,6 +1,6 @@
 /* Persona 1 (JP) - query a neighboring map cell's 0x800 flag. */
 #include <decomp/types.h>
-extern void func_80094E68(void *, short, short *);
+extern s16 *func_80094E68(void *, s16, s16 *);
 
 bool func_80094F2C(void *position, short facing)
 {
