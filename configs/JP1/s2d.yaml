@@ -312,7 +312,7 @@ segments:
       - [0x30AC8, c, game/neighborcoord]
       - [0x30B8C, c, game/neighborflag]
       - [0x30BFC, c, game/mapfind]
-      - [0x30C58, asm, s2d_after_mapfind]
+      - [0x30C58, c, game/maporigin]
       - [0x31360, c, game/actorscript]
       - [0x31A94, c, game/mapcapture]
       - [0x31DD4, c, game/statereset]
