@@ -163,7 +163,7 @@ segments:
       - [0x19828, c, game/bjsetup]
       - [0x19F6C, c, game/cardbetinput]
       - [0x1A1D0, c, game/betlamps]
-      - [0x1A274, asm, casino_b_after_betlamps]
+      - [0x1A274, c, game/betdigits]
       - [0x1A4D8, c, game/bjdraw]
       - [0x1A780, c, game/resulttext]
       - [0x1AAD8, c, game/cardspread]

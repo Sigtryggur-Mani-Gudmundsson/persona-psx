@@ -46,7 +46,7 @@ extern void   func_8007DAFC(void);
 extern void   func_8007DBC8(void);
 extern void   func_8007E30C(void);
 extern void   func_8007E570(void);
-extern void   func_8007E614(u_char bet);
+extern void   func_8007E614(int bet);
 extern void   func_8007E878(u_char who, u_char face, u_char *cards, u_char *count);
 extern void   func_8007EB20(u_char kind, u_char value, CasinoLayout *l, u_char *n, CasinoLayoutDef *defs, u_char sound,
                             u_short x);

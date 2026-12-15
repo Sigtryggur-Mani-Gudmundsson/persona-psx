@@ -8,7 +8,7 @@ extern void            CasinoStartPalAnim(CasinoPalAnim*), CasinoBuildLayouts(Ca
 extern void            CasinoPlaySeq(short*, u_long*, short), CasinoQueueCluts(int, int, int), CasinoSpritesSetOn(short, short, int);
 extern void            CasinoStartAnim(CasinoObj*, short, short, short, short, long, long, long, long, long, long);
 extern void            CasinoTween();
-extern void            func_8007E614(unsigned char), func_8007EE78(void*, int, int);
+extern void            func_8007E614(int), func_8007EE78(void*, int, int);
 void                   func_8007CBE4(void)
 {
     int i, timer;
