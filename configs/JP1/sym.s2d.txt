@@ -1605,6 +1605,12 @@ g_vram_clear_count       = 0x800A8318; // size:0x4
 g_models                 = 0x800B04F8; // size:0x2A8
 g_bg_clut                = 0x8009C798; // size:0x80
 g_menu_pack              = 0x800E0000; // ignore:True size:0x20
+// mapbattle.c uses the same fixed buffer. The first 0x24 bytes are
+// covered by g_menu_pack and g_seq_offset. The remaining 299 tiles
+// end at 0x800E2A30, followed by four vertices and one POLY_FT4.
+battle_tiles_rest        = 0x800E0024; // ignore:True size:0x2A0C
+battle_vertices          = 0x800E2A30; // ignore:True size:0x20
+battle_poly              = 0x800E2A50; // ignore:True size:0x28
 // s2drun.c's.
 g_map_info               = 0x800A8868; // size:0x18
 D_800B1D38               = 0x800B1D38; // size:0x4

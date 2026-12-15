@@ -295,7 +295,7 @@ segments:
       - [0x2CF80, c, game/mapopen]
       - [0x2D48C, asm, s2d_2_s27_c]
       - [0x2D984, c, game/mapclose]
-      - [0x2DEAC, asm, s2d_after_mapclose]
+      - [0x2DEAC, c, game/mapbattle]
       - [0x2E668, c, game/mapfadeout]
       - [0x2E8CC, c, game/mapfade]
       - [0x2ED84, c, gfx/fadetiles]
