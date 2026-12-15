@@ -141,7 +141,7 @@ segments:
       - [0x16E68, c, game/cardwait]
       - [0x16EE8, c, game/bjintro]
       - [0x1713C, c, game/bjsplitintro]
-      - [0x173A4, asm, casino_after_bjsplitintro]
+      - [0x173A4, c, game/bjsplitselect]
       - [0x17510, c, game/bjmenureveal]
       - [0x17674, c, game/moneycheck]
       - [0x176C0, c, game/bjsplithit]
