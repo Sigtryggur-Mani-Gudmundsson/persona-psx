@@ -10,7 +10,6 @@
  * for a key, so the run of strings below doubles as the sequence.
  */
 #include <decomp/types.h>
-#include <decomp/include_asm.h>
 #include <libcd.h>
 #include <libgte.h>
 #include <libgpu.h>
@@ -63,7 +62,6 @@ extern int    g_state_prev;
 extern u_char *g_load_stage_1;
 extern u_char *g_load_stage_4;
 extern u_char *g_load_stage_5;
-extern u_char *g_load_stage_6;
 extern u_char *g_load_stage_7;
 extern u_char *g_load_stage_8;
 extern u_char *g_load_stage_9;
@@ -81,6 +79,13 @@ extern u_char *g_load_stage_21;
 
 /* Once the run has been consumed its memory becomes the battle's own buffer. */
 #define BTL_LOAD_BUF ((u_char *)0x80140000)
+
+typedef struct {
+    u_char *scratch;
+    u_char *sections[21];
+} BtlLoadHeader;
+
+extern BtlLoadHeader g_btl_load_header __asm__("g_load_stage");
 
 /* Where the save block's actor flags start, which the battle is pointed at
    before anything else. */
@@ -206,21 +211,6 @@ void BtlBoxDismiss(void)
     g_btl_text_page = 1;
 }
 
-#ifdef NON_MATCHING
-/* Two instructions out, both in the first texture upload: the image loads
-   g_load_stage after the fifth argument's store, and gcc here loads it ahead
-   of the first register argument. Moving the g_btl_tim_buf store into any of
-   the argument slots, dropping the enc temporary or nesting the assignment all
-   compile to the same order. odiff also reports the raw addresses and the
-   unowned string section as aliases; those are names, not bytes.
-   2026-10-01 (sched1 dump): enc is set three times in the function, so its
-   load never gets sched1's birthing boost and, at priority 1 with the
-   lowest LUID, is placed first. The image's order (lw after the fifth
-   argument's store, before the sixth's li) is what the boost gives if the
-   sixth argument's store and li are picked before it. A variable of its own
-   (or no temporary) does boost the load, but the first argument's move into
-   a0 (priority 2, it waits on g_load_stage_6's load) is picked first, and
-   the sixth argument's pair moves above both (99.27%). */
 void ovl_btlp_entry(void)
 {
     long     pos[4];
@@ -405,9 +395,8 @@ void ovl_btlp_entry(void)
         BtlDebugWait("CALL BACK SET\n");
     }
 
-    enc = (int)g_load_stage;
-    g_btl_tim_buf = (u_char *)enc;
-    BtlUploadPackedTim(g_load_stage_6, 0x1F, 0x20, 0, 0, 7);
+    g_btl_tim_buf = ((BtlLoadHeader *)BTL_LOAD_BUF)->scratch;
+    BtlUploadPackedTim(g_btl_load_header.sections[5], 0x1F, 0x20, 0, 0, 7);
     BtlUploadPackedTim(g_load_stage_7, 0x1F, 0x27, 0, 0x80, 5);
     BtlUploadPackedTim(g_load_stage_8, 0x19, 0x1E, 0, 0, 1);
     if (g_btl_debug == 0) {
@@ -602,7 +591,8 @@ moon_orders_done:
     /* An ambush and a pincer each open with their own line; anything else opens
        with none. The two calls are written out rather than sharing one - the
        image merges only the call itself. */
-    switch (g_btl_battle_kind) {
+    enc = g_btl_battle_kind;
+    switch (enc) {
     case 1:
         BtlOpenMessage(1, 1, D_800CFAAC, 0x10, 0x10);
         break;
@@ -634,9 +624,6 @@ next_stage:
     }
 }
 
-#else
-INCLUDE_ASM("btlp/nonmatchings/entry", ovl_btlp_entry);
-#endif
 
 /* Nothing in the image reaches this - no jal to it and no word holding its
    address - so it is whatever was left of a routine the battle stopped needing.

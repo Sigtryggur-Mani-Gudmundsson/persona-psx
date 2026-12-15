@@ -119,12 +119,8 @@ segments:
       - [0x634, .rodata, windowstep]
       - [0x668, pad, btlp_pad_668]  # the assembler pads .rodata to 8
       - [0x66C, .rodata, menuupdate]
-      # ovl_btlp_entry's own strings - every debug line it announces a step
-      # with, and the ten pack names it looks up on the disc. The C emits them
-      # byte for byte already; this becomes `.rodata, entry` the moment the
-      # routine itself comes out of asm, and not before - under INCLUDE_ASM the
-      # body is not compiled, so nothing would emit them.
-      - [0x684, rodata, btlp_rodata5]
+      - [0x684, .rodata, entry]
+      - [0x7B0, pad, btlp_pad_7b0]  # retain the padding before bindgfx
       - [0x7B4, .rodata, bindgfx]
       - [0x7C8, pad, btlp_pad_7c8]  # the next unit's .rodata is 8-aligned
       # BtlLoadActorGfx's six-entry step table, which actorgfx.c emits.

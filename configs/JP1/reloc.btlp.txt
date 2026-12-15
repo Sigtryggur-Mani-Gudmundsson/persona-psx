@@ -335,3 +335,25 @@ rom:0x3020 reloc:MIPS_NONE symbol:D_801F2A68
 // BtlEventFlagTest uses index-first absolute addresses in the shared work area.
 rom:0x33378 reloc:MIPS_NONE symbol:D_801F29C8
 rom:0x33380 reloc:MIPS_NONE symbol:D_801F29C8
+
+// ovl_btlp_entry indexes the fixed sound records at 0x801F1DC4.
+rom:0x1B44C reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B454 reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B47C reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B484 reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B4AC reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B4B4 reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B4DC reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B4E4 reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B50C reloc:MIPS_NONE symbol:D_801F1DC4
+rom:0x1B514 reloc:MIPS_NONE symbol:D_801F1DC4
+
+// The scratch pointer and CLUT use 0x80140000 directly. The first packed
+// texture comes from sections[5] in the load header, at 0x80140018.
+rom:0x1B680 reloc:MIPS_NONE symbol:g_load_stage
+rom:0x1B698 reloc:MIPS_NONE symbol:g_load_stage
+rom:0x1B7F4 reloc:MIPS_HI16 symbol:g_load_stage addend:0x18
+rom:0x1B7F8 reloc:MIPS_LO16 symbol:g_load_stage addend:0x18
+rom:0x1B800 reloc:MIPS_NONE symbol:g_load_stage
+rom:0x1BA5C reloc:MIPS_NONE symbol:g_load_stage
+rom:0x1BA60 reloc:MIPS_NONE symbol:g_load_stage
