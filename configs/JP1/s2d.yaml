@@ -293,7 +293,7 @@ segments:
       - [0x29EE8, c, game/scenecoords]
       - [0x2A514, c, game/field]
       - [0x2CF80, c, game/mapopen]
-      - [0x2D48C, asm, s2d_2_s27_c]
+      - [0x2D48C, c, game/mapleave]
       - [0x2D984, c, game/mapclose]
       - [0x2DEAC, c, game/mapbattle]
       - [0x2E668, c, game/mapfadeout]

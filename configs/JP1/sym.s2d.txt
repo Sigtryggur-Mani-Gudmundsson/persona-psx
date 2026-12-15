@@ -1,3 +1,4 @@
+s2d_scratchpad           = 0x1F800000; // ignore:True size:0x400
 // Main-image symbols the overlay reaches, named as main names them.
 LoadFileToAddrAsync      = 0x80011B78; // type:func
 LoadFileToAddr           = 0x80011E3C; // type:func
