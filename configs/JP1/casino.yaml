@@ -284,7 +284,7 @@ segments:
       - [0x26D6C, c, game/gridrotateall]
       - [0x26FDC, c, game/reelmask]
       - [0x27088, c, game/clutbits]
-      - [0x27100, asm, casino_after_clutbits]
+      - [0x27100, c, game/gridcycle]
       - [0x274D0, c, game/cursorgrow]
       - [0x2759C, c, game/cursorshrink]
       - [0x27668, c, game/gridtextureflip]
