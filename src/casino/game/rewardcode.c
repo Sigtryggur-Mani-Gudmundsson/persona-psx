@@ -1,7 +1,7 @@
 /* Persona 1 (JP) - dispatch casino reward codes and item ranges. */
 #include <decomp/types.h>
 extern void func_8008CF68(u_short, u_short);
-extern void func_8008CFC0(u_short);
+extern void func_8008CFC0(int);
 extern char D_800A6748[];
 extern u8 reward_column __asm__("D_800A8700+0x1");
 extern u8 reward_row __asm__("D_800A8700+0x2");

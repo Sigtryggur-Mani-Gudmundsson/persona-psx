@@ -46,7 +46,7 @@ extern void CasinoMapWork(void);
 extern void CasinoSyncCounters(void);
 extern void CasinoPickGame(void);
 extern void CasinoFindCoinItem(void);
-extern u_short CasinoItemSlot(short id);
+extern int CasinoItemSlot(int id);
 extern void CasinoReadPad(void);
 
 extern void CasinoDebugInit(void);
@@ -329,7 +329,7 @@ void CasinoFindCoinItem(void)
 
 /* The slot holding item `id`; failing that the first slot with nothing
    counted in it, then the first with no id; 0xFFFF if the bag is full. */
-u_short CasinoItemSlot(short id)
+int CasinoItemSlot(int id)
 {
     u_short *p;
     int      i;
@@ -348,8 +348,8 @@ u_short CasinoItemSlot(short id)
 
         v = g_items[i];
         count = v >> 9;
-        if ((v & ITEM_ID) == id) {
-            return i;
+        if ((v & ITEM_ID) == (short)id) {
+            return (u_short)i;
         }
         if ((v & ITEM_ID) == 0 && n_blank == 0) {
             blank_at = i;
@@ -361,10 +361,10 @@ u_short CasinoItemSlot(short id)
         }
     }
     if (n_free) {
-        return free_at;
+        return (u_short)free_at;
     }
     if (n_blank) {
-        return blank_at;
+        return (u_short)blank_at;
     }
     return 0xFFFF;
 }

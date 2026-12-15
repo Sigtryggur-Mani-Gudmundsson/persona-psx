@@ -305,7 +305,6 @@ segments:
       - [0x28858, c, game/gridanimate]
       - [0x28A6C, c, game/rewardcode]
       - [0x28BC8, c, game/rangeapply]
-      - [0x28C20, asm, casino_after_rangeapply]
       - [0x28CAC, c, game/rewardapply]
       - [0x28D80, c, game/gridcluts]
       - [0x28EB0, c, game/statedispatch3]
