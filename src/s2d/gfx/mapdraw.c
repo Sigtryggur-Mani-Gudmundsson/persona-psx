@@ -12,7 +12,7 @@
 #include <libgs.h>
 #include <persona/s2d/s2d.h>
 
-extern void func_8008DA80(void);
+extern int func_8008DA80(void);
 
 void S2dDrawMapObjs(void)
 {
