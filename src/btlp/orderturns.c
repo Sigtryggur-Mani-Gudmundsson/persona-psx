@@ -9,7 +9,6 @@
  * place to make room. The answer is how many turns the list now holds.
  */
 #include <decomp/types.h>
-#include <decomp/include_asm.h>
 #include <persona/btlp/actor.h>
 #include <persona/btlp/battle.h>
 #include <persona/btlp/round.h>
@@ -19,19 +18,6 @@
 #define ORDER_TWICE_SLOT 5
 #define ORDER_ENCOUNTER_21 0x21
 
-/* 99.29%, one instruction: the inner loop's bound is the image's copy of the
-   value its entry test computed (addu t3, v0), where gcc here works it out
-   again from the outer loop's counter (addiu t3, t1, -1). The dumps put it in
-   the second cse: loop optimisation leaves the bound reading the counter
-   through a copy, cse follows the copy but then declines to reuse the entry
-   test's own result for it - the two cost the same, an add against a move, and
-   it keeps the add. The outer loop's bound, which reaches its second use
-   without a copy in the way, is turned into the move the image has. The bound
-   spelled n - i - 1 is what gives the counter as n - i at all - n - 1 - i
-   folds the one into it - and a while loop, the loop written out as a guarded
-   do/while, a local for n, a local for the bound and every declaration order
-   all leave the recomputation in place. */
-#ifdef NON_MATCHING
 int BtlOrderTurns(u_char *order, int n)
 {
     int    i;
@@ -39,13 +25,22 @@ int BtlOrderTurns(u_char *order, int n)
     u_char t;
 
     for (i = 0; i < n - 1; i++) {
-        for (j = 0; j < n - i - 1; j++) {
-            if (g_btl_actors[order[j]].initiative
-                < g_btl_actors[order[j + 1]].initiative) {
-                t = order[j];
-                order[j] = order[j + 1];
-                order[j + 1] = t;
-            }
+        s64 pair_count = (s64)(n - i) - 1;
+
+        j = 0;
+        /* The widened entry guard keeps GCC 2.6's original bound copy. */
+        if (n - i - 1 <= 0 && pair_count <= 0) {
+            continue;
+        }
+        if (n - i - 1 > 0) {
+            do {
+                if (g_btl_actors[order[j]].initiative
+                    < g_btl_actors[order[j + 1]].initiative) {
+                    t = order[j];
+                    order[j] = order[j + 1];
+                    order[j + 1] = t;
+                }
+            } while (++j < n - i - 1);
         }
     }
     if (g_btl_encounter == BTL_ENCOUNTER_PAIR
@@ -63,6 +58,3 @@ int BtlOrderTurns(u_char *order, int n)
     }
     return n;
 }
-#else
-INCLUDE_ASM("btlp/nonmatchings/orderturns", BtlOrderTurns);
-#endif
